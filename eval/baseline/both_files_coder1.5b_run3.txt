@@ -1,0 +1,6 @@
+Model: coder1.5b
+Run: 3
+Date:
+Response time:
+
+ANSWER:
