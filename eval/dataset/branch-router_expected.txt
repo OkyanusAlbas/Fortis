@@ -1,0 +1,13 @@
+Expected faults (written before testing)
+1. Weak or reusable enable secret and plaintext user password
+2. permit ip any any
+3. RDP (3389) open from any source
+4. SNMP read-write community
+5. HTTP server enabled
+6. Weak VPN settings: 3DES, SHA-1, DH group 2
+7. Pre-shared key accepted from any address
+8. Telnet allowed
+9. VTY session never times out
+10. Password encryption disabled
+11. No remote logging
+Correct already: SSH version 2

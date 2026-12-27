@@ -1,0 +1,71 @@
+Based on the provided configuration excerpt from the **BR-LEEDS-RTR01** branch router, I have identified several critical security misconfigurations that violate specific controls from the **ISO/IEC 27001** and **NIST SP 800-53** frameworks.
+
+Below is a detailed assessment of the security issues, mapped to the relevant standards, followed by concrete remediation steps.
+
+### 1. Weak Authentication and Privilege Escalation
+**Issue:** The device uses a weak authentication mechanism and overly permissive SSH access.
+*   **Configuration:** `enable secret Br4nchAdmin!` and `username netops password 0 Summer2026!`
+*   **Framework Violation:**
+    *   **ISO/IEC 27001 A.8.1:** Requires information stored on endpoints to be protected. While this is a router, the weak password policy (`password 0`) creates a high risk of credential compromise.
+    *   **NIST SP 800-53 AU-3:** Requires that audit records contain information needed to establish what events occurred, when, by whom, and from which sources. The current configuration lacks detailed logging of authentication events.
+    *   **CIS Controls (CIS-1.1.1.1):** Requires strong authentication for privileged access.
+*   **Severity:** **Critical**
+*   **Justification:** A password of `0` is considered weak and easily guessable. Furthermore, the `no service password-encryption` directive removes the encryption layer on the command line, exposing credentials in plaintext.
+*   **Remediation:**
+    1.  **Change Passwords:** Immediately change `enable secret` to a strong, unique password (e.g., `enable secret SecurePass123!`).
+    2.  **Enable Encryption:** Add `service password-encryption` to the global configuration to encrypt stored passwords.
+    3.  **Audit Logging:** Add `logging enabled` and `logging host <IP>` to the `line vty` configuration to ensure compliance with **NIST SP 800-53 AU-3**. This will capture authentication events for audit trails.
+
+### 2. Unrestricted Access to Sensitive Services
+**Issue:** The router allows unrestricted access to the Microsoft RDP service.
+*   **Configuration:** `ip access-list extended MGMT_IN permit tcp any any eq 3389`
+*   **Framework Violation:**
+    *   **ISO/IEC 27001 A.5.5:** Requires appropriate contacts with relevant authorities to be established for incident handling. While this specific control is about contacts, the *lack* of a firewall rule to restrict access to RDP (which often requires MFA) creates a significant vulnerability for incident response coordination.
+    *   **NIST SP 800-53 AU-4:** Requires that the confidentiality of the recorded info is protected. Allowing unauthenticated access to RDP violates the principle of least privilege.
+*   **Severity:** **High**
+*   **Justification:** Accessing RDP (port 3389) without authentication or strict firewall controls is a common entry point for attackers. This configuration permits any IP address to connect, which is a severe security gap.
+*   **Remediation:**
+    1.  **Restrict RDP Access:** Remove the `permit tcp any any eq 3389` line from the MGMT_IN ACL.
+    2.  **Implement Firewall Rules:** Configure a firewall rule to allow RDP traffic *only* from a specific, trusted IP address (e.g., the office network) and enforce **MFA** on the RDP service.
+    3.  **Network Segmentation:** Ensure the STAFF LAN (192.168.40.0/24) is segmented from the Internet (198.51.100.0/24) to limit lateral movement if an attacker gains access.
+
+### 3. Weak Cryptographic Configuration
+**Issue:** The IPsec policy uses weak encryption and hashing algorithms.
+*   **Configuration:** `crypto isakmp policy 5 encryption 3des hash sha`
+*   **Framework Violation:**
+    *   **ISO/IEC 27001 A.5.33:** Records are protected against unauthorized release. Weak encryption (3DES) and hashing (SHA) are susceptible to cryptanalysis and collision attacks, potentially compromising the integrity of the VPN traffic.
+    *   **NIST SP 800-53 SC-7:** Requires that the confidentiality of the recorded info is protected.
+*   **Severity:** **Medium**
+*   **Justification:** 3DES is considered weak (though still functional in some contexts), and SHA is vulnerable to collision attacks. While the router is likely not currently compromised, the configuration does not meet modern security best practices.
+*   **Remediation:**
+    1.  **Upgrade to AES:** Change `encryption 3des` to `encryption aes-256`.
+    2.  **Upgrade to SHA-256:** Change `hash sha` to `hash sha-256`.
+    3.  **Group Strength:** Ensure the `group 2` is sufficient for the current traffic volume (typically 256-bit for AES-256).
+
+### 4. Missing Service Protection
+**Issue:** The router has no service protection enabled.
+*   **Configuration:** `no service password-encryption`
+*   **Framework Violation:**
+    *   **ISO/IEC 27001 A.5.33:** Records are protected against loss, destruction, falsification, unauthorized access, and unauthorized release.
+    *   **CIS Controls (CIS-1.1.1.1):** Requires service protection (password encryption) for all services.
+*   **Severity:** **Medium**
+*   **Justification:** Without password encryption, credentials stored in the configuration file are visible in plain text, increasing the risk of unauthorized access if the config file is compromised.
+*   **Remediation:** Add `service password-encryption` to the global configuration.
+
+### Summary of Action Plan
+
+| Control | Framework | Issue | Severity | Action |
+| :--- | :--- | :--- | :--- | :--- |
+| **AU-3** | NIST SP 800-53 | No audit logging of auth events | High | Add `logging enabled` and `logging host` to VTY lines. |
+| **A.8.1** | ISO 27001 | Weak password (`0`) | Critical | Change to strong password; enable encryption. |
+| **A.5.5** | ISO 27001 | No contact with relevant authorities | Medium | Establish contact with local authorities for incident response. |
+| **SC-7** | NIST SP 800-53 | Weak crypto (3DES/SHA) | Medium | Upgrade to AES-256 and SHA-256. |
+| **A.5.33** | ISO 27001 | Records unprotected | Medium | Enable password encryption on config. |
+| **MGMT_IN** | NIST SP 800-53 | Unrestricted RDP access | High | Restrict RDP to specific IPs; enforce MFA. |
+
+**Next Steps:**
+1.  **Immediate:** Apply the remediation steps above to the configuration file.
+2.  **Verification:** Run a security scan (e.g., Nessus or OpenVAS) to verify that the new passwords and encryption settings are applied.
+3.  **Monitoring:** Ensure the new audit logging is active and reviewed regularly for compliance with **ISO 27001 A.5.33**.
+
+*Note: This analysis is based on the configuration provided in the uploaded document. It does not perform live network scanning or packet capture analysis.*

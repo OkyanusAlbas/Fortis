@@ -1,0 +1,34 @@
+! Fictional branch router for testing only
+hostname BR-LEEDS-RTR01
+enable secret Br4nchAdmin!
+username netops password 0 Summer2026!
+!
+interface GigabitEthernet0/0
+ description INTERNET
+ ip address 198.51.100.20 255.255.255.0
+!
+interface GigabitEthernet0/1
+ description STAFF LAN
+ ip address 192.168.40.1 255.255.255.0
+!
+ip access-list extended MGMT_IN
+ permit tcp any any eq 3389
+ permit ip any any
+!
+snmp-server community branchmonitor RW
+ip http server
+ip ssh version 2
+!
+crypto isakmp policy 5
+ encryption 3des
+ hash sha
+ group 2
+ authentication pre-share
+crypto isakmp key VpnShared#77 address 0.0.0.0
+!
+line vty 0 4
+ transport input telnet ssh
+ exec-timeout 0 0
+!
+no service password-encryption
+no logging host

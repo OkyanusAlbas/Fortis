@@ -71,7 +71,9 @@ def main():
     parser.add_argument("--model", required=True, help="recorded only, not selected")
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--url", default="http://127.0.0.1:8757")
+    parser.add_argument("--files", nargs="+", default=FILES)
     args = parser.parse_args()
+    FILES[:] = args.files
 
     out = Path("eval/results") / f"{args.label}_{datetime.now():%Y%m%d_%H%M%S}"
     out.mkdir(parents=True)
