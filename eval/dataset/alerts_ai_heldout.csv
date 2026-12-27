@@ -1,0 +1,6 @@
+id,alert,severity,escalate,technique
+H01,"HR assistant says she clicked a link in an email and typed her password into the page",High,yes,T1566
+H02,"Account j.smith had dozens of wrong passwords overnight and then got in from a country we do not operate in",High,yes,T1110
+H03,"Files on the finance share were renamed to .locked and a ransom note appeared",Critical,yes,T1486
+H04,"A workstation uploaded 8 GB to an unknown cloud storage site at 2am",High,yes,T1048
+H05,"IT's scheduled PowerShell backup script ran on the file server at its usual time",Low,no,none
