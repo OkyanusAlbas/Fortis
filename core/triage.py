@@ -3,6 +3,7 @@
 Written with Claude (Anthropic). Review it and declare it in your AI log.
 """
 import json
+import re
 import time
 import uuid
 from pathlib import Path
@@ -58,6 +59,26 @@ def build_evidence(alert, report):
     return evidence
 
 
+def apply_floor(draft, alert, report):
+    """Raise severity when a fixed rule applies; the model's own answer is kept for audit."""
+    techniques = {tid for tid, _ in report["attack"]}
+    floor = None
+    if ("T1059.001" in techniques and re.search(r"encoded", alert, re.IGNORECASE)) or (
+            "T1110" in techniques
+            and re.search(r"(then|followed by) a successful log", alert, re.IGNORECASE)):
+        floor = "High"
+    if techniques & {"T1685.002", "T1486"}:  # logging disabled, ransomware
+        floor = "Critical"
+
+    model = draft.get("severity")
+    draft["model_severity"] = model
+    if floor and (model not in SEVERITIES or SEVERITIES.index(model) < SEVERITIES.index(floor)):
+        draft["severity"] = floor
+    none_given = str(draft.get("escalate_to") or "").strip().lower() in ("", "none", "no", "null")
+    if draft.get("severity") in ("High", "Critical") and none_given:
+        draft["escalate_to"] = "L2 analyst"
+
+
 def check_draft(draft, evidence):
     """Do the cited IDs exist? This does NOT show that the evidence supports the action."""
     actions = [a for a in draft.get("actions", []) if isinstance(a, dict)]
@@ -87,6 +108,7 @@ async def run_triage(alert):
         assert isinstance(draft, dict) and isinstance(draft.get("actions"), list)
     except (json.JSONDecodeError, AssertionError):
         raise ValueError("The model did not return a usable draft. Is a model selected?")
+    apply_floor(draft, alert, report)
     result = {"id": uuid.uuid4().hex[:12], "alert": alert, "evidence": evidence,
               "draft": draft, "checks": check_draft(draft, evidence),
               "seconds": round(time.perf_counter() - start, 1), "decision": None}
