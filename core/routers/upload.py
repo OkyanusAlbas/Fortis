@@ -5,12 +5,15 @@ import uuid
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException
 
 from ..config import settings
-from ..ingestion import extract_text, chunk_text_enriched
+from ..ingestion import CODE_EXTENSIONS, extract_text, chunk_text_enriched
 from .. import vectorstore, store
 
 router = APIRouter(prefix="/upload", tags=["upload"])
 
 MAX_FILE_SIZE_MB = 40
+# Allow-list suggested by Claude (Anthropic). .ps1 is kept so analysts can review scripts.
+ALLOWED_EXTENSIONS = CODE_EXTENSIONS | {
+    ".pdf", ".docx", ".pptx", ".xlsx", ".xlsm", ".csv", ".txt", ".md", ".ps1"}
 _FILENAME_CONTROL_CHARS_RE = re.compile(r"[\x00-\x1f\x7f]+")
 _MAX_FILENAME_LENGTH = 120
 
@@ -43,6 +46,11 @@ async def upload_file(
     if size_mb > MAX_FILE_SIZE_MB:
         raise HTTPException(413, f"File exceeds {MAX_FILE_SIZE_MB}MB limit ({size_mb:.1f}MB).")
 
+    # Refuse unsupported types before anything is written to disk.
+    extension = os.path.splitext(_safe_disk_filename(_clean_filename(file.filename)))[1].lower()
+    if extension not in ALLOWED_EXTENSIONS:
+        raise HTTPException(400, f"Unsupported file type: {extension or 'none'}")
+
     safe_name = f"{uuid.uuid4().hex[:8]}_{_safe_disk_filename(_clean_filename(file.filename))}"
     save_path = os.path.join(settings.upload_dir, safe_name)
     with open(save_path, "wb") as f:
@@ -51,11 +59,14 @@ async def upload_file(
     try:
         text = extract_text(save_path)
     except ValueError as e:
+        os.remove(save_path)  # do not keep files we cannot read
         raise HTTPException(400, str(e))
     except Exception as e:
+        os.remove(save_path)
         raise HTTPException(400, f"Could not parse file: {type(e).__name__}: {e}")
 
     if not text.strip():
+        os.remove(save_path)
         raise HTTPException(422, "No extractable text found in this file.")
 
     display_name = _safe_disk_filename(_clean_filename(file.filename)) or file.filename
