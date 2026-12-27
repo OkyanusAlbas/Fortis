@@ -307,7 +307,7 @@ def _complete(llm, messages, temperature, max_tokens, stream=False):
         messages=messages,
         max_tokens=max_tokens,
         temperature=temperature,
-        repeat_penalty=1.15,  # ADDED TO REDUCE LOOPING
+       # repeat_penalty=1.15,  # ADDED TO REDUCE LOOPING
         stop=_STOP_TOKENS,
         stream=stream,
     )
