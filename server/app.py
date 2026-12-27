@@ -170,23 +170,6 @@ async def open_external(req: OpenExternalRequest):
     return {"status": "opened", "url": url}
 
 
-@api.post("/open-path")
-async def open_path(req: dict):
-    path = req.get("path", "")
-    if not path or not os.path.exists(path):
-        raise HTTPException(404, "Path not found")
-    try:
-        if sys.platform == "win32":
-            os.startfile(path)  # type: ignore[attr-defined]
-        elif sys.platform == "darwin":
-            subprocess.Popen(["open", path])
-        else:
-            subprocess.Popen(["xdg-open", path])
-        return {"status": "opened"}
-    except Exception as e:
-        raise HTTPException(500, str(e))
-
-
 @api.post("/reports/open-folder")
 async def open_reports_folder():
     try:

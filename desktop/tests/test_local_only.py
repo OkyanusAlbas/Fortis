@@ -19,3 +19,6 @@ def test_unknown_host_is_blocked():
 def test_local_origin_is_allowed():
     reply = client.get("/health", headers={"Origin": "http://127.0.0.1:8757"})
     assert reply.status_code == 200
+
+def test_open_path_is_gone():
+    assert "/api/open-path" not in app.openapi()["paths"]
