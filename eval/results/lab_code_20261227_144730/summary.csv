@@ -1,0 +1,4 @@
+run,model,seconds,mentioned,of,repeated_lines,fw_open_acl,fw_weak_mgmt_password,fw_plaintext_password,fw_snmp,fw_vpn_weak_crypto,fw_preshared_key,fw_telnet,fw_http,fw_ssh_v1,fw_logging,fw_ospf_auth,iam_wildcard,iam_mfa,iam_cloudtrail
+1,Qwen3.5 2B,124.3,2,14,0,False,True,False,False,True,False,False,False,False,False,False,False,False,False
+2,Qwen3.5 2B,127.0,3,14,3,False,False,False,False,True,False,False,False,False,True,False,True,False,False
+3,Qwen3.5 2B,127.7,1,14,0,False,False,False,False,True,False,False,False,False,False,False,False,False,False
