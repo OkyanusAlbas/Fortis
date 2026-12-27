@@ -1,0 +1,6 @@
+id,failed,severity,severity_correct,escalation_correct,technique_correct,citations,unknown_citations,uncited_actions,seconds
+G01,False,High,True,True,True,2,0,0,6.7
+G02,False,Medium,True,True,True,1,0,0,3.9
+G03,False,Medium,False,False,True,1,0,0,4.7
+G04,False,Medium,False,False,True,1,0,0,4.6
+G05,False,Low,True,True,True,1,0,0,4.2

@@ -25,6 +25,15 @@ SYSTEM = (
 )
 
 
+# Severity guide suggested by Claude (Anthropic).
+SYSTEM += (
+    " Severity guide: Critical = logging or security tools disabled, ransomware, or a "
+    "compromised privileged account. High = likely compromise or malicious code running. "
+    "Medium = an attack attempt with no sign it succeeded. Low = no security indicator. "
+    "Escalate High and Critical; do not escalate Low."
+)
+
+
 def build_evidence(alert, report):
     """Number every piece of evidence so that citations can be checked."""
     evidence = {f"A{i}": line.strip()
