@@ -3,6 +3,7 @@
 Written with Claude (Anthropic). Review it and declare it in your AI log.
 """
 import json
+import logging
 import re
 import time
 import uuid
@@ -95,24 +96,46 @@ def check_draft(draft, evidence):
     }
 
 
+def parse_draft(reply):
+    """Return (draft, repaired). Only brackets are added, never any content."""
+    start = reply.find("{")
+    body = reply[start:].strip().rstrip("` \n,") if start >= 0 else ""
+    fixes = [body,
+             re.sub(r'\}\s*,\s*"escalate_to"', '}], "escalate_to"', body),  # list not closed
+             re.sub(r'\}\s*\}$', '}]}', body),
+             body + "}", body + "]}"]
+    for number, candidate in enumerate(fixes):
+        try:
+            draft, _ = json.JSONDecoder().raw_decode(candidate)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(draft, dict) and isinstance(draft.get("actions"), list):
+            return draft, number > 0
+    return None, False
+
+
 async def run_triage(alert):
     report = enrich(alert, load_kev())
     evidence = build_evidence(alert, report)
     listing = "\n".join(f"[{key}] {value}" for key, value in evidence.items())
     start = time.perf_counter()
-    reply = await chat([{"role": "system", "content": SYSTEM},
-                        {"role": "user", "content": f"EVIDENCE:\n{listing}"}],
-                       temperature=0.2, json_mode=True, max_tokens=900)
-    try:
-        draft = json.loads(reply)
-        assert isinstance(draft, dict) and isinstance(draft.get("actions"), list)
-    except (json.JSONDecodeError, AssertionError):
-        import logging; logging.getLogger(__name__).warning("Unusable draft: %r", reply)
+    messages = [{"role": "system", "content": SYSTEM},
+                {"role": "user", "content": f"EVIDENCE:\n{listing}"}]
+    draft = None
+    for attempt in (1, 2):  # one retry: a small model sometimes returns broken JSON
+        reply = await chat(messages, temperature=0.2, json_mode=False, max_tokens=900)
+        draft, repaired = parse_draft(reply)
+        if repaired:
+            logging.getLogger(__name__).warning("Repaired draft JSON: %r", reply)
+        if draft is not None:
+            break
+        logging.getLogger(__name__).warning("Unusable draft, attempt %d: %r", attempt, reply)
+    if draft is None:
         raise ValueError("The model did not return a usable draft. Is a model selected?")
     apply_floor(draft, alert, report)
     result = {"id": uuid.uuid4().hex[:12], "alert": alert, "evidence": evidence,
               "draft": draft, "checks": check_draft(draft, evidence),
-              "seconds": round(time.perf_counter() - start, 1), "decision": None}
+              "seconds": round(time.perf_counter() - start, 1), "decision": None, "attempts": attempt, "repaired": repaired}
     save(result)
     return result
 
