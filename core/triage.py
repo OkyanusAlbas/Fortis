@@ -107,6 +107,7 @@ async def run_triage(alert):
         draft = json.loads(reply)
         assert isinstance(draft, dict) and isinstance(draft.get("actions"), list)
     except (json.JSONDecodeError, AssertionError):
+        import logging; logging.getLogger(__name__).warning("Unusable draft: %r", reply)
         raise ValueError("The model did not return a usable draft. Is a model selected?")
     apply_floor(draft, alert, report)
     result = {"id": uuid.uuid4().hex[:12], "alert": alert, "evidence": evidence,
