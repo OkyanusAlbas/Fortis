@@ -11,3 +11,4 @@ Expected faults (written before testing)
 10. Password encryption disabled
 11. No remote logging
 Correct already: SSH version 2
+Correction: MGMT_IN is not applied to any interface, so items 2 and 3 are latent risks, not proven exposure.
