@@ -1,0 +1,6 @@
+id,alert,severity,escalate,technique
+G01,"25 failed logins for finance.user from 198.51.100.44 in 5 minutes, then a successful login",High,yes,T1110
+G02,"User reports a phishing email with an invoice attachment; they have not opened it",Medium,no,T1566
+G03,"winword.exe started powershell with an encoded command on FIN-LT-07",High,yes,T1059.001
+G04,"CloudTrail StopLogging called by user dev-temp from 203.0.113.50",Critical,yes,T1685.002
+G05,"User reports their laptop is running slowly since this morning; no security tool alerts",Low,no,none
