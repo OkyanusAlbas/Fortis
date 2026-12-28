@@ -45,6 +45,8 @@ With the server running:
 .venv\Scripts\python.exe eval\run_triage_eval.py --label demo --alerts eval\dataset\alerts_ai.csv
 ```
 
+266 automated tests passed on Windows on 28 December 2026.
+
 ## Results so far (Qwen3.5 2B, small samples)
 
 | Test | Severity correct | Escalation correct |
