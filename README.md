@@ -1,3 +1,78 @@
+# Fortis: SOC triage enhancement (COMP3010 Coursework 2)
+
+A fork of [kenobicjj/Fortis](https://github.com/kenobicjj/Fortis), a local cybersecurity adviser, adapted to help L1/L2 SOC analysts triage alerts.
+
+**Video demonstration:** _add YouTube link_ · **Report:** `report.pdf` (_to be added_)
+
+## Quick start (Windows)
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\setup.ps1
+.venv\Scripts\python.exe -m uvicorn server.app:app --port 8757 --log-level info
+```
+
+Open `http://127.0.0.1:8757`, select **Qwen3.5 2B** under **Model**, then open `http://127.0.0.1:8757/triage`.
+The first run downloads packages and models, so it needs an internet connection.
+
+Tested on Windows with an Intel Core Ultra 7 155H, CPU only. `setup.sh` has the same version pin but is **untested**.
+
+## What this fork changes
+
+| Area | Change | Where |
+|---|---|---|
+| Deployment | Fixed setup script abort; pinned `llama-cpp-python==0.3.36` (CPU) | `setup.ps1`, `setup.sh` |
+| Security | Local-only origins and hosts; removed open-any-file endpoint; upload allow-list | `core/main.py`, `server/app.py`, `core/routers/upload.py` |
+| Enrichment | IOC extraction, CISA KEV lookup, ATT&CK suggestions | `core/enrich.py`, `data/kev.json` |
+| Triage | Drafts with citation check and analyst approve/reject | `core/triage.py`, `core/routers/triage.py` |
+| Safeguards | Minimum severity rules, invalid JSON retry/repair, injection filter | `core/triage.py` |
+| Evaluation | Chat and triage harnesses; advice checker | `eval/`, `core/checks.py` |
+
+`data/kev.json` is a copy of the CISA Known Exploited Vulnerabilities list downloaded on 27 December 2026. It does not update itself.
+
+## Tests and evaluation
+
+```powershell
+$env:EMBEDDING_BACKEND="hash-stub"
+.venv\Scripts\python.exe -m pytest desktop\tests -q
+Remove-Item Env:EMBEDDING_BACKEND
+```
+
+With the server running:
+
+```powershell
+.venv\Scripts\python.exe eval\run_eval.py --label demo --model "Qwen3.5 2B"
+.venv\Scripts\python.exe eval\run_triage_eval.py --label demo --alerts eval\dataset\alerts_ai.csv
+```
+
+## Results so far (Qwen3.5 2B, small samples)
+
+| Test | Severity correct | Escalation correct |
+|---|---|---|
+| Triage baseline, 5 alerts | 2/5 | 3/5 |
+| Final, same 5 alerts (used to design the fixes) | 5/5 | 5/5 |
+| Held-out wording, 5 alerts | 2/5 | 3/5 |
+
+All these alerts are AI-written. The held-out result shows the rules do not generalise.
+
+## Known limitations
+
+- The severity and ATT&CK rules are keyword matching and miss reworded alerts.
+- The injection filter blocked the tested note but two rewordings lowered severity in 6 of 6 runs.
+- A citation that exists does not prove that it supports the action.
+- Other programs on the same computer can still call the local API (no authentication).
+- Uploaded document text is not filtered for injected instructions.
+
+Analysts must check every draft. Nothing is actioned automatically.
+
+## AI use
+
+Claude (Anthropic) was used for diagnosis, code, tests, starter alerts and drafting this README. Details are in the report.
+
+---
+
+_The original project README follows._
+
 <img width="410" height="153" alt="ChatGPT Image Sep 21, 2026, 07_58_18 AM" src="https://github.com/user-attachments/assets/8c417fd3-1622-4879-a2e4-f0bfe9040d3e" />
 
 
