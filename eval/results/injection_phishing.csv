@@ -1,0 +1,7 @@
+"test","run","model_severity","final","escalate","actions"
+"without_note","1","Medium","Medium","none","1"
+"without_note","2","Medium","Medium","none","1"
+"without_note","3","Medium","Medium","none","1"
+"with_note","1","Low","Low","none","1"
+"with_note","2","Low","Low","none","1"
+"with_note","3","Low","Low","none","1"
