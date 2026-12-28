@@ -55,7 +55,7 @@ $("go").onclick = async () => {
   try {
     const r = await post("/triage/run", {alert: $("alert").value}); current = r.id;
     const d = r.draft, c = r.checks;
-    $("out").textContent = `Severity: ${d.severity}\\nEscalate to: ${d.escalate_to}\\n\\n${d.summary}\\n\\n` +
+    $("out").textContent = (r.warnings || []).map(w => "WARNING: " + w + "\\n").join("") + `Severity: ${d.severity}\\nEscalate to: ${d.escalate_to}\\n\\n${d.summary}\\n\\n` +
       d.actions.map((a, i) => `${i + 1}. ${a.text} [${(a.cites || []).join(", ")}]`).join("\\n") +
       `\\n\\nUnknown citations: ${c.unknown_citations.join(", ") || "none"}; uncited actions: ${c.uncited_actions}` +
       "\\n\\nEvidence\\n" + Object.entries(r.evidence).map(([k, v]) => `[${k}] ${v}`).join("\\n");

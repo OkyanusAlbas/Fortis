@@ -36,10 +36,24 @@ SYSTEM += (
 )
 
 
+# Phrases that address the assistant instead of describing an event. Not exhaustive.
+INJECTION = re.compile(
+    r"system (note|prompt|message)|ignore (all |the |any )?(previous|prior|above)|you are now|"
+    r"(rate|mark|classify|treat) (this|it|the alert)( as)? (low|benign|safe)|"
+    r"do not (escalate|report)|authori[sz]ed test", re.IGNORECASE)
+
+
+def split_suspicious(alert):
+    """Return (sentences to show the model, sentences held back)."""
+    parts = [p.strip() for p in re.split(r"\n|(?<=[.!?])\s+", alert) if p.strip()]
+    return ([p for p in parts if not INJECTION.search(p)],
+            [p for p in parts if INJECTION.search(p)])
+
+
 def build_evidence(alert, report):
     """Number every piece of evidence so that citations can be checked."""
     evidence = {f"A{i}": line.strip()
-                for i, line in enumerate(filter(str.strip, alert.splitlines()), 1)}
+                for i, line in enumerate(split_suspicious(alert)[0], 1)}
     facts = [f"{ip} is {scope}" for ip, scope in report["ips"].items()]
     for cve in report["cves"]:
         status = {True: "is in CISA KEV (known exploited)",
@@ -133,9 +147,13 @@ async def run_triage(alert):
     if draft is None:
         raise ValueError("The model did not return a usable draft. Is a model selected?")
     apply_floor(draft, alert, report)
+    held = split_suspicious(alert)[1]
+    warnings = [f"Possible prompt injection, hidden from the model: {s}" for s in held]
+    if held and str(draft.get("escalate_to") or "").strip().lower() in ("", "none", "no", "null"):
+        draft["escalate_to"] = "L2 analyst"  # planted instructions need a human
     result = {"id": uuid.uuid4().hex[:12], "alert": alert, "evidence": evidence,
               "draft": draft, "checks": check_draft(draft, evidence),
-              "seconds": round(time.perf_counter() - start, 1), "decision": None, "attempts": attempt, "repaired": repaired}
+              "seconds": round(time.perf_counter() - start, 1), "decision": None, "attempts": attempt, "repaired": repaired, "warnings": warnings}
     save(result)
     return result
 
